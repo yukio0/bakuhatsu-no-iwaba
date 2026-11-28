@@ -1,0 +1,7 @@
+exclude:
+  - tests
+  - Dockerfile
+  - compose.yaml
+  - README.md
+  - LICENSE
+  - img

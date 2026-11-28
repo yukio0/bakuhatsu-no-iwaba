@@ -22,6 +22,25 @@
    ※「自動推論」がONのときは、クリックやドラッグ操作の後に自動で推論します
 4. 盤面を最初からやり直したい場合は「盤面リセット」を押します
 
+## Docker で動かす
+
+ローカルで確認したいときは Docker でも起動できます。
+GitHub Pages と同じ Jekyll（github-pages gem）でビルドするので、公開されるファイルも同じになります（除外するファイルは `_config.yml` で指定）。
+
+```bash
+# 配信：Jekyll でビルドした結果を nginx で配信（http://localhost:8080）
+docker compose up -d --build
+
+# 開発用：Jekyll のサーバーで作業フォルダを配信。編集はブラウザの再読み込みで反映（http://localhost:4000）
+docker compose --profile dev up -d --build dev
+
+# テスト実行
+docker compose run --rm --build test
+
+# 停止（開発用も含めてすべて）
+docker compose --profile dev down
+```
+
 ## 注意
 
 - 本ツールは非公式であり、正確性や完全性を保証するものではありません。利用はご自身の責任で行ってください。

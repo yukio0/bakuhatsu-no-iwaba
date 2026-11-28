@@ -1,0 +1,23 @@
+services:
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  dev:
+    profiles: ["dev"]
+    build:
+      context: .
+      target: jekyll
+    ports:
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - .:/site:ro
+
+  test:
+    profiles: ["test"]
+    build:
+      context: .
+      target: test
