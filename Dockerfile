@@ -26,6 +26,13 @@ COPY js/ js/
 COPY tests/ tests/
 CMD ["node", "--test", "tests/*.test.cjs"]
 
+FROM node:26-alpine AS format
+ARG PRETTIER_VERSION=3.10.1
+RUN npm install -g "prettier@${PRETTIER_VERSION}"
+WORKDIR /work
+ENTRYPOINT ["prettier"]
+CMD ["--write", "**/*.{js,cjs,html,css}"]
+
 FROM nginxinc/nginx-unprivileged:alpine AS web
 COPY --from=build /tmp/_site/ /usr/share/nginx/html/
 EXPOSE 8080

@@ -37,6 +37,12 @@ docker compose --profile dev up -d --build dev
 # テスト実行
 docker compose run --rm --build test
 
+# 整形（Prettier で js / html / css を書き換え。設定は .prettierrc.json）
+docker compose run --rm --build format
+
+# 整形チェックのみ（書き換えずに、整形が必要なファイルを表示）
+docker compose run --rm --build format-check
+
 # 停止（開発用も含めてすべて）
 docker compose --profile dev down
 ```

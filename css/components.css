@@ -192,7 +192,6 @@ html[data-input-mode="paint"] .boardScroller {
     touch-action: none;
 }
 
-
 .boardSolveRow {
     width: min(860px, 100%);
     max-width: 100%;
@@ -268,12 +267,9 @@ html[data-input-mode="paint"] .boardScroller {
     display: grid;
     place-items: center;
     line-height: 1;
-    font-family:
-        ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-        "Liberation Mono", "Noto Sans JP", sans-serif;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Noto Sans JP", sans-serif;
     opacity: 0.98;
 }
-
 
 .axisCellY {
     width: var(--axisW);
@@ -300,7 +296,6 @@ html[data-input-mode="paint"] .board {
     touch-action: none;
 }
 
-
 .cell {
     width: var(--cell);
     height: var(--cell);
@@ -322,7 +317,6 @@ html[data-input-mode="paint"] .board {
 html[data-input-mode="paint"] .cell {
     touch-action: none;
 }
-
 
 .cell[data-state="wall"] {
     background: var(--wall);
@@ -370,7 +364,7 @@ html[data-input-mode="paint"] .cell:focus-visible {
 
 html[data-theme="dark"] .cell.suggest-reco {
     outline: 3px solid rgba(134, 183, 255, 0.75);
-    box-shadow: inset 0 0 0 999px rgba(134, 183, 255, 0.10);
+    box-shadow: inset 0 0 0 999px rgba(134, 183, 255, 0.1);
 }
 
 .cell.contradiction,
@@ -396,9 +390,7 @@ html[data-input-mode="paint"] .cell.contradiction:focus-visible {
     opacity: 1;
     font-weight: 900;
     line-height: 1;
-    font-family:
-        "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo",
-        system-ui, sans-serif;
+    font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
 }
 
 .stairsIcon {
@@ -406,9 +398,7 @@ html[data-input-mode="paint"] .cell.contradiction:focus-visible {
     font-size: 14px;
     font-weight: 900;
     line-height: 1;
-    font-family:
-        "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo",
-        system-ui, sans-serif;
+    font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
 }
 
 .blankIcon {
@@ -1043,7 +1033,7 @@ html[data-theme="dark"] header .githubLink:hover {
     pointer-events: auto;
 }
 
-.aboutTipBody>div+div {
+.aboutTipBody > div + div {
     margin-top: 6px;
 }
 

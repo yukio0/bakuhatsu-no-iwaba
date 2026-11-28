@@ -120,9 +120,7 @@
   }
 
   function applyToolShortcutToCell(ctx, cell, tool, finishDrag) {
-    commitSingleCellChange(ctx, cell, (r, c) =>
-      IWABA.logic.applyTool(ctx, r, c, tool), finishDrag
-    );
+    commitSingleCellChange(ctx, cell, (r, c) => IWABA.logic.applyTool(ctx, r, c, tool), finishDrag);
   }
 
   function clearCellLongPress(cell) {
@@ -155,7 +153,7 @@
         IWABA.logic.maybeShowProbTip(ctx, cell);
         cell.dataset.longPressProb = "1";
         clearCellLongPress(cell);
-      }, CELL_LONG_PRESS_MS)
+      }, CELL_LONG_PRESS_MS),
     );
   }
 
@@ -185,10 +183,11 @@
   }
 
   function bindCellEvents(ctx, finishDrag) {
-    const onCell = (type, handler) => ctx.els.boardEl.addEventListener(type, (e) => {
-      const cell = e.target.closest?.(".cell");
-      if (cell) handler(cell, e);
-    });
+    const onCell = (type, handler) =>
+      ctx.els.boardEl.addEventListener(type, (e) => {
+        const cell = e.target.closest?.(".cell");
+        if (cell) handler(cell, e);
+      });
 
     onCell("mouseover", (cell, e) => {
       if (!cell.contains(e.relatedTarget)) IWABA.logic.maybeShowProbTip(ctx, cell);
@@ -208,9 +207,7 @@
       if (consumeCellLongPressProb(cell)) return;
 
       hideProbTip(ctx);
-      commitSingleCellChange(ctx, cell, (r, c) =>
-        IWABA.logic.cycleCell(ctx, r, c), finishDrag
-      );
+      commitSingleCellChange(ctx, cell, (r, c) => IWABA.logic.cycleCell(ctx, r, c), finishDrag);
     });
 
     onCell("contextmenu", (cell, e) => {
@@ -220,9 +217,7 @@
       if (e.pointerType === "touch" || e.pointerType === "pen") return;
 
       hideProbTip(ctx);
-      commitSingleCellChange(ctx, cell, (r, c) =>
-        IWABA.logic.cycleCellBackward(ctx, r, c), finishDrag
-      );
+      commitSingleCellChange(ctx, cell, (r, c) => IWABA.logic.cycleCellBackward(ctx, r, c), finishDrag);
     });
 
     onCell("keydown", (cell, e) => {
@@ -335,8 +330,7 @@
   function startLeftPointerFlow(ctx, cell, e, scrollLock) {
     const { r, c } = getCellPosition(cell);
     const canLongPressForProb =
-      (e.pointerType === "touch" || e.pointerType === "pen") &&
-      IWABA.logic.isProbTipEligibleForCell(ctx, cell);
+      (e.pointerType === "touch" || e.pointerType === "pen") && IWABA.logic.isProbTipEligibleForCell(ctx, cell);
 
     setBaseDragState(ctx, e.pointerId);
     ctx.state.drag.mode = canLongPressForProb ? "leftPending" : "left";
@@ -351,9 +345,7 @@
       ctx.state.drag.pendingStartY = e.clientY;
       ctx.state.drag.pendingLongPressTimerId = window.setTimeout(() => {
         const isStillPending =
-          ctx.state.drag.active &&
-          ctx.state.drag.pointerId === e.pointerId &&
-          ctx.state.drag.mode === "leftPending";
+          ctx.state.drag.active && ctx.state.drag.pointerId === e.pointerId && ctx.state.drag.mode === "leftPending";
         if (!isStillPending) return;
 
         IWABA.logic.maybeShowProbTip(ctx, cell);
@@ -449,8 +441,7 @@
       scrollLock.set(false);
       try {
         ctx.els.boardEl.releasePointerCapture(pointerId);
-      } catch {
-      }
+      } catch {}
 
       if (changed && snapshot) IWABA.logic.commitHistorySnapshot(ctx, snapshot);
       return changed;
@@ -483,7 +474,8 @@
   }
 
   function bindControls(ctx, finishDrag) {
-    const { difficultyEl, inputModeEl, btnSolve, btnReset, btnUndo, btnRedo, autoSolveEl, toastEl, boardScrollerEl } = ctx.els;
+    const { difficultyEl, inputModeEl, btnSolve, btnReset, btnUndo, btnRedo, autoSolveEl, toastEl, boardScrollerEl } =
+      ctx.els;
 
     window.addEventListener("resize", () => IWABA.view.syncSolveButtonWidth(ctx));
     IWABA.logic.updateHistoryButtons(ctx);
@@ -625,7 +617,7 @@
         IWABA.logic.bumpTool(ctx, acc > 0 ? 1 : -1);
         acc = 0;
       },
-      { passive: false }
+      { passive: false },
     );
   }
 

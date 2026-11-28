@@ -79,11 +79,7 @@
     const { probTipEl } = ctx.els;
     clearEl(probTipEl);
 
-    append(
-      probTipEl,
-      makeEl("b", null, titleText),
-      makeEl("div", "muted", subText)
-    );
+    append(probTipEl, makeEl("b", null, titleText), makeEl("div", "muted", subText));
 
     probTipEl.classList.add("show");
     probTipEl.setAttribute("aria-hidden", "false");
@@ -250,7 +246,7 @@
       list,
       makeInfoRow("難易度", makeEl("b", null, stage.label)),
       makeInfoRow("マップサイズ", makeEl("b", null, `${stage.size.rows} x ${stage.size.cols}`)),
-      makeInfoRow("入力モード", makeEl("b", null, modeLabel))
+      makeInfoRow("入力モード", makeEl("b", null, modeLabel)),
     );
 
     append(block, title, list);
@@ -284,10 +280,7 @@
     }
 
     if (isMobile) {
-      return [
-        "タップ/ドラッグ：選択タイルで塗る",
-        "長押し：地雷確率を表示（周囲に床がある壁マス）",
-      ];
+      return ["タップ/ドラッグ：選択タイルで塗る", "長押し：地雷確率を表示（周囲に床がある壁マス）"];
     }
 
     return [
@@ -358,17 +351,19 @@
 
   function syncMobilePaintControls(ctx) {
     const root = document.documentElement;
-    const {
-      toolboxControlsEl,
-      mobilePaintControlsEl,
-      toolboxEl,
-      toolMetaEl,
-      opsInfoEl,
-      inputModeEl,
-      btnReset,
-    } = ctx.els;
+    const { toolboxControlsEl, mobilePaintControlsEl, toolboxEl, toolMetaEl, opsInfoEl, inputModeEl, btnReset } =
+      ctx.els;
 
-    if (!root || !toolboxControlsEl || !mobilePaintControlsEl || !toolboxEl || !toolMetaEl || !opsInfoEl || !inputModeEl || !btnReset) {
+    if (
+      !root ||
+      !toolboxControlsEl ||
+      !mobilePaintControlsEl ||
+      !toolboxEl ||
+      !toolMetaEl ||
+      !opsInfoEl ||
+      !inputModeEl ||
+      !btnReset
+    ) {
       return;
     }
 

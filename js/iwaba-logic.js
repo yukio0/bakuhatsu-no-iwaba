@@ -246,7 +246,7 @@
     const { rows, cols } = ctx.state;
 
     ctx.state.grid = Array.from({ length: rows }, () =>
-      Array.from({ length: cols }, () => ({ state: CellState.WALL, num: 0 }))
+      Array.from({ length: cols }, () => ({ state: CellState.WALL, num: 0 })),
     );
 
     applyStartCellBlank(ctx);
@@ -395,7 +395,6 @@
     return true;
   }
 
-
   function validateContradictions(ctx, extraMines = null, extraSafes = null) {
     return ctx.solver.validateContradictions(ctx.state.grid, ctx.state.rows, ctx.state.cols, extraMines, extraSafes);
   }
@@ -408,7 +407,10 @@
   }
 
   function cellsWith(ctx, cells, particle, maxNamed = 4) {
-    const names = cells.slice(0, maxNamed).map(([r, c]) => cellCoord(ctx, r, c)).join("・");
+    const names = cells
+      .slice(0, maxNamed)
+      .map(([r, c]) => cellCoord(ctx, r, c))
+      .join("・");
     if (cells.length <= maxNamed) return `${names} ${particle}`;
     return `${names} ほか ${cells.length - maxNamed} マス${particle}`;
   }
@@ -435,7 +437,8 @@
       return `${clue}の周りに地雷が ${item.flags} 個あり、多すぎます。`;
     }
     const cause = `${sourcesPhrase(ctx, item.sources)}${cellsWith(ctx, item.inferredMines, "が")}地雷確定になりますが、`;
-    const total = item.flags > 0 ? `、入力した地雷 ${item.flags} 個と合わせて ${item.flagged} 個` : ` ${item.flagged} 個`;
+    const total =
+      item.flags > 0 ? `、入力した地雷 ${item.flags} 個と合わせて ${item.flagged} 個` : ` ${item.flagged} 個`;
     return `${cause}そうすると ${clue}の周りの地雷が${total}になり、合いません。`;
   }
 
@@ -464,9 +467,11 @@
     const low = pair.atMost;
     const high = pair.atLeast;
     const lowSide = low.max === 0 ? "地雷は 1 個も入らず" : `地雷は多くても ${low.max} 個`;
-    return `${clueLabel(ctx, low.r, low.c, low.n)}と ${clueLabel(ctx, high.r, high.c, high.n)}の周りで共通する壁 ${pair.shared} マスには、`
-      + `${cellCoord(ctx, low.r, low.c)} から見ると${lowSide}、`
-      + `${cellCoord(ctx, high.r, high.c)} から見ると少なくとも ${high.min} 個必要で、両立しません。`;
+    return (
+      `${clueLabel(ctx, low.r, low.c, low.n)}と ${clueLabel(ctx, high.r, high.c, high.n)}の周りで共通する壁 ${pair.shared} マスには、` +
+      `${cellCoord(ctx, low.r, low.c)} から見ると${lowSide}、` +
+      `${cellCoord(ctx, high.r, high.c)} から見ると少なくとも ${high.min} 個必要で、両立しません。`
+    );
   }
 
   function formatContradictionMessage(ctx, item) {
@@ -478,10 +483,20 @@
   function framedCells(item) {
     if (item.kind !== "jointlyImpossible") return [[item.r, item.c], ...item.sources];
     const { pair } = item;
-    return pair ? [[pair.atMost.r, pair.atMost.c], [pair.atLeast.r, pair.atLeast.c]] : item.cells;
+    return pair
+      ? [
+          [pair.atMost.r, pair.atMost.c],
+          [pair.atLeast.r, pair.atLeast.c],
+        ]
+      : item.cells;
   }
 
-  function renderContradictionsUI(ctx, extraMines = null, extraSafes = null, { reasons = null, jointGroups = [] } = {}) {
+  function renderContradictionsUI(
+    ctx,
+    extraMines = null,
+    extraSafes = null,
+    { reasons = null, jointGroups = [] } = {},
+  ) {
     IWABA.view.clearContradictionsUI(ctx);
 
     const items = Array.from(validateContradictions(ctx, extraMines, extraSafes), (it) => {
@@ -491,7 +506,12 @@
     });
     for (const clues of jointGroups) {
       const cells = sortCells(Array.from(clues, (key) => key.split(",").map(Number)));
-      const pair = ctx.solver.explainJointContradiction(ctx.state.grid, ctx.state.rows, ctx.state.cols, Array.from(clues));
+      const pair = ctx.solver.explainJointContradiction(
+        ctx.state.grid,
+        ctx.state.rows,
+        ctx.state.cols,
+        Array.from(clues),
+      );
       items.push({ kind: "jointlyImpossible", cells, pair });
     }
     if (items.length === 0) {
@@ -525,14 +545,16 @@
       IWABA.view.append(root, closeBtn, title, ul);
 
       if (items.length > top.length) {
-        root.appendChild(IWABA.view.makeEl("div", "muted mt6", `ほかに ${items.length - top.length} 件の矛盾があります。`));
+        root.appendChild(
+          IWABA.view.makeEl("div", "muted mt6", `ほかに ${items.length - top.length} 件の矛盾があります。`),
+        );
       }
       root.appendChild(
         IWABA.view.makeEl(
           "div",
           "muted mt6",
-          "赤枠の数字とその周りを確認してください。よくある原因：数字の打ち間違い、地雷の置き間違い、床と壁の取り違え。"
-        )
+          "赤枠の数字とその周りを確認してください。よくある原因：数字の打ち間違い、地雷の置き間違い、床と壁の取り違え。",
+        ),
       );
     });
 
@@ -554,8 +576,14 @@
 
   function computeMineProbabilityForWall(ctx, targetR, targetC, knownMines, knownSafes) {
     return ctx.solver.computeMineProbabilityForWall(
-      ctx.state.grid, ctx.state.rows, ctx.state.cols,
-      targetR, targetC, knownMines, knownSafes, probabilityOptions(ctx)
+      ctx.state.grid,
+      ctx.state.rows,
+      ctx.state.cols,
+      targetR,
+      targetC,
+      knownMines,
+      knownSafes,
+      probabilityOptions(ctx),
     );
   }
 
@@ -589,8 +617,10 @@
       IWABA.view.showProbTipForCell(ctx, cellEl, `地雷確率：${pct(result.p)}`, ``);
     } else if (result.kind === "unavailable") {
       IWABA.view.showProbTipForCell(
-        ctx, cellEl, "地雷確率：算出できません",
-        "地雷配置の組み合わせが多いため、計算を完了できませんでした。"
+        ctx,
+        cellEl,
+        "地雷確率：算出できません",
+        "地雷配置の組み合わせが多いため、計算を完了できませんでした。",
       );
     }
   }
@@ -625,7 +655,13 @@
 
           const n = st.num;
           const { flagged: mines, unknownWalls } = ctx.solver.classifyNeighbors(
-            ctx.state.grid, r, c, ctx.state.rows, ctx.state.cols, forcedMines, forcedSafes
+            ctx.state.grid,
+            r,
+            c,
+            ctx.state.rows,
+            ctx.state.cols,
+            forcedMines,
+            forcedSafes,
           );
 
           const need = n - mines;
@@ -690,8 +726,12 @@
     const knownSafes = new Set(forcedSafes);
 
     const cand = ctx.solver.collectCandidateWalls(
-      ctx.state.grid, ctx.state.rows, ctx.state.cols,
-      ctx.utils.neighbors, forcedMines, forcedSafes
+      ctx.state.grid,
+      ctx.state.rows,
+      ctx.state.cols,
+      ctx.utils.neighbors,
+      forcedMines,
+      forcedSafes,
     );
 
     for (const [wr, wc] of cand) {
@@ -751,9 +791,10 @@
 
       const refined = refineByProbability(ctx, forcedMines, forcedSafes, reasons, deduced);
       if (refined.contradictions.length > 0) {
-        ctx.state.hasContradictionNow = renderContradictionsUI(
-          ctx, forcedMines, forcedSafes, { reasons, jointGroups: refined.contradictions }
-        );
+        ctx.state.hasContradictionNow = renderContradictionsUI(ctx, forcedMines, forcedSafes, {
+          reasons,
+          jointGroups: refined.contradictions,
+        });
         commitSuggestions(ctx, forcedMines, forcedSafes, new Set());
         return;
       }
@@ -765,8 +806,13 @@
     const recos = ctx.state.hasContradictionNow
       ? new Set()
       : ctx.solver.computeRecommendations(
-        ctx.state.grid, ctx.state.rows, ctx.state.cols, forcedMines, forcedSafes, probabilityOptions(ctx)
-      );
+          ctx.state.grid,
+          ctx.state.rows,
+          ctx.state.cols,
+          forcedMines,
+          forcedSafes,
+          probabilityOptions(ctx),
+        );
 
     commitSuggestions(ctx, forcedMines, forcedSafes, recos);
   }

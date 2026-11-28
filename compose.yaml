@@ -21,3 +21,20 @@ services:
     build:
       context: .
       target: test
+
+  format:
+    profiles: ["tools"]
+    build:
+      context: .
+      target: format
+    volumes:
+      - .:/work
+
+  format-check:
+    profiles: ["tools"]
+    build:
+      context: .
+      target: format
+    command: ["--check", "**/*.{js,cjs,html,css}"]
+    volumes:
+      - .:/work:ro

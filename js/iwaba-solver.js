@@ -98,9 +98,12 @@
 
   function probabilityCache(grid, rows, cols, knownMines, knownSafes, mineOdds) {
     const signature = JSON.stringify([
-      rows, cols, mineOdds,
+      rows,
+      cols,
+      mineOdds,
       grid.map((row) => row.map((st) => [st.state, st.num])),
-      [...(knownMines || [])].sort(), [...(knownSafes || [])].sort(),
+      [...(knownMines || [])].sort(),
+      [...(knownSafes || [])].sort(),
     ]);
     let cached = probabilityCaches.get(grid);
     if (!cached || cached.signature !== signature) {
@@ -110,7 +113,16 @@
     return cached.results;
   }
 
-  function computeMineProbabilityForWall(grid, rows, cols, targetR, targetC, knownMines, knownSafes, { mineOdds = 1 } = {}) {
+  function computeMineProbabilityForWall(
+    grid,
+    rows,
+    cols,
+    targetR,
+    targetC,
+    knownMines,
+    knownSafes,
+    { mineOdds = 1 } = {},
+  ) {
     const targetKey = cellKey(targetR, targetC);
     if (grid[targetR][targetC].state !== CellState.WALL || knownMines?.has(targetKey) || knownSafes?.has(targetKey)) {
       return null;
@@ -277,7 +289,15 @@
       const { r, c } = vars[v];
       const nv = oldToNew[v];
       const mine = mineCounts[nv];
-      cached.set(cellKey(r, c), { kind: "exact", p: mineWeights[nv] / totalWeight, total, mine, vars: nVars, cons: mCons, clues });
+      cached.set(cellKey(r, c), {
+        kind: "exact",
+        p: mineWeights[nv] / totalWeight,
+        total,
+        mine,
+        vars: nVars,
+        cons: mCons,
+        clues,
+      });
     }
     return cached.get(targetKey);
   }

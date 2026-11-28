@@ -11,9 +11,18 @@ function element() {
     dataset: {},
     children: [],
     parentNode: null,
-    get firstChild() { return this.children[0] || null; },
-    appendChild(child) { this.children.push(child); child.parentNode = this; return child; },
-    removeChild(child) { this.children.splice(this.children.indexOf(child), 1); child.parentNode = null; },
+    get firstChild() {
+      return this.children[0] || null;
+    },
+    appendChild(child) {
+      this.children.push(child);
+      child.parentNode = this;
+      return child;
+    },
+    removeChild(child) {
+      this.children.splice(this.children.indexOf(child), 1);
+      child.parentNode = null;
+    },
     closest(selector) {
       for (let node = this; node; node = node.parentNode) {
         if (node.classList?.contains(selector.slice(1))) return node;
@@ -29,15 +38,27 @@ function element() {
       for (const name of value.split(/\s+/).filter(Boolean)) classes.add(name);
     },
     style: {
-      setProperty(name, value) { this[name] = value; },
-      removeProperty(name) { delete this[name]; },
+      setProperty(name, value) {
+        this[name] = value;
+      },
+      removeProperty(name) {
+        delete this[name];
+      },
     },
     classList: {
-      contains(name) { return classes.has(name); },
-      add(...names) { names.forEach((name) => classes.add(name)); },
-      remove(...names) { names.forEach((name) => classes.delete(name)); },
+      contains(name) {
+        return classes.has(name);
+      },
+      add(...names) {
+        names.forEach((name) => classes.add(name));
+      },
+      remove(...names) {
+        names.forEach((name) => classes.delete(name));
+      },
     },
-    getBoundingClientRect() { return { left: 100, top: 100, bottom: 134, width: 34, height: 34 }; },
+    getBoundingClientRect() {
+      return { left: 100, top: 100, bottom: 134, width: 34, height: 34 };
+    },
     setAttribute() {},
     removeAttribute() {},
     addEventListener(type, listener, options) {
@@ -45,12 +66,20 @@ function element() {
       if (!listeners.has(key)) listeners.set(key, []);
       listeners.get(key).push(listener);
     },
-    listenersFor(key) { return listeners.get(key) || []; },
+    listenersFor(key) {
+      return listeners.get(key) || [];
+    },
     dispatch(type, values = {}) {
       let stopped = false;
       const event = {
-        type, target: this, cancelable: true,
-        preventDefault() {}, ...values, stopPropagation() { stopped = true; },
+        type,
+        target: this,
+        cancelable: true,
+        preventDefault() {},
+        ...values,
+        stopPropagation() {
+          stopped = true;
+        },
       };
       const path = [];
       for (let node = this; node; node = node.parentNode) path.push(node);
@@ -72,20 +101,27 @@ function setup({ rows = 2, cols = 3, realSolver = false, clock = performance } =
   let nextTimer = 1;
   const timers = new Map();
   const document = Object.assign(element(), {
-    documentElement: element(), body: element(), activeElement: null,
-    createElement: element, createTextNode: (text) => ({ textContent: text }),
+    documentElement: element(),
+    body: element(),
+    activeElement: null,
+    createElement: element,
+    createTextNode: (text) => ({ textContent: text }),
   });
   document.documentElement.parentNode = document;
   document.body.parentNode = document.documentElement;
   const sandbox = vm.createContext({
-    document, performance: clock, innerWidth: 1000,
+    document,
+    performance: clock,
+    innerWidth: 1000,
     addEventListener() {},
     setTimeout(callback, delay) {
       const id = nextTimer++;
       timers.set(id, { callback, at: now + delay });
       return id;
     },
-    clearTimeout(id) { timers.delete(id); },
+    clearTimeout(id) {
+      timers.delete(id);
+    },
   });
   sandbox.window = sandbox;
   for (const name of ["constants", "utils", "solver", "view", "logic", "input"]) {
@@ -107,16 +143,27 @@ function setup({ rows = 2, cols = 3, realSolver = false, clock = performance } =
     if (realSolver) solveDeterministic(ctx);
   };
 
-  const els = Object.fromEntries([
-    "difficultyEl", "inputModeEl", "btnSolve", "btnReset", "btnUndo", "btnRedo",
-    "autoSolveEl", "toastEl", "boardScrollerEl", "probTipEl", "themeToggleEl", "boardEl",
-    "toolGridEl", "currentToolPillEl",
-  ].map((name) => [name, element()]));
+  const els = Object.fromEntries(
+    [
+      "difficultyEl",
+      "inputModeEl",
+      "btnSolve",
+      "btnReset",
+      "btnUndo",
+      "btnRedo",
+      "autoSolveEl",
+      "toastEl",
+      "boardScrollerEl",
+      "probTipEl",
+      "themeToggleEl",
+      "boardEl",
+      "toolGridEl",
+      "currentToolPillEl",
+    ].map((name) => [name, element()]),
+  );
   els.inputModeEl.value = "paint";
   els.autoSolveEl.checked = true;
-  const grid = Array.from({ length: rows }, () =>
-    Array.from({ length: cols }, () => ({ state: "wall", num: 0 }))
-  );
+  const grid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ state: "wall", num: 0 })));
   grid[0][0] = { state: "revealed", num: 1 };
   const board = els.boardEl;
   els.boardScrollerEl.parentNode = document.body;
@@ -129,37 +176,63 @@ function setup({ rows = 2, cols = 3, realSolver = false, clock = performance } =
     return cell;
   };
   const cells = grid.flatMap((row, r) => row.map((_, c) => makeCell(r, c)));
-  board.querySelectorAll = (selector) => cells.filter((cell) =>
-    selector.split(".").filter(Boolean).every((name) => cell.classList.contains(name))
-  );
+  board.querySelectorAll = (selector) =>
+    cells.filter((cell) =>
+      selector
+        .split(".")
+        .filter(Boolean)
+        .every((name) => cell.classList.contains(name)),
+    );
   board.querySelector = (selector) => {
     const match = selector.match(/data-r="(\d+)"\]\[data-c="(\d+)"/);
     return match ? cells[Number(match[1]) * cols + Number(match[2])] : null;
   };
   let captured = null;
-  board.setPointerCapture = (id) => { captured = id; };
-  board.releasePointerCapture = () => { captured = null; };
+  board.setPointerCapture = (id) => {
+    captured = id;
+  };
+  board.releasePointerCapture = () => {
+    captured = null;
+  };
   const ctx = {
-    consts: api.constants, utils: api.utils, solver: api.solver, els,
+    consts: api.constants,
+    utils: api.utils,
+    solver: api.solver,
+    els,
     state: {
-      rows, cols, grid, currentTool: api.constants.Tool.flag(),
-      drag: { active: false }, history: { past: [], future: [], max: 200 },
-      lastSuggestMines: new Set(), lastSuggestSafes: new Set(), lastSuggestRecos: new Set(),
-      hasContradictionNow: false, stairsToolBlocked: false,
+      rows,
+      cols,
+      grid,
+      currentTool: api.constants.Tool.flag(),
+      drag: { active: false },
+      history: { past: [], future: [], max: 200 },
+      lastSuggestMines: new Set(),
+      lastSuggestSafes: new Set(),
+      lastSuggestRecos: new Set(),
+      hasContradictionNow: false,
+      stairsToolBlocked: false,
     },
   };
   api.input.bind(ctx);
 
   return {
-    api, ctx, calls, document, timers,
-    cell(r = 0, c = 1) { return cells[r * cols + c]; },
+    api,
+    ctx,
+    calls,
+    document,
+    timers,
+    cell(r = 0, c = 1) {
+      return cells[r * cols + c];
+    },
     renderCells() {
       for (const cell of cells) {
         api.view.setCellVisual(ctx, cell, ctx.state.grid[Number(cell.dataset.r)][Number(cell.dataset.c)]);
       }
     },
     rebuildCells() {
-      cells.forEach((old, i) => { cells[i] = makeCell(old.dataset.r, old.dataset.c); });
+      cells.forEach((old, i) => {
+        cells[i] = makeCell(old.dataset.r, old.dataset.c);
+      });
       this.renderCells();
     },
     advance(ms) {
@@ -174,11 +247,17 @@ function setup({ rows = 2, cols = 3, realSolver = false, clock = performance } =
       const cell = cells[r * cols + c];
       document.elementFromPoint = () => cell;
       (captured === null ? cell : board).dispatch(type, {
-        button: 0, pointerType: "touch", pointerId: 1,
-        clientX: 40, clientY: 10, ...values,
+        button: 0,
+        pointerType: "touch",
+        pointerId: 1,
+        clientX: 40,
+        clientY: 10,
+        ...values,
       });
     },
-    cellState(r = 0, c = 1) { return ctx.state.grid[r][c].state; },
+    cellState(r = 0, c = 1) {
+      return ctx.state.grid[r][c].state;
+    },
     assertReleased() {
       assert.equal(captured, null);
       assert.equal(ctx.state.drag.active, false);
@@ -302,7 +381,11 @@ test("a second touch cannot replace an active paint drag or steal its undo snaps
   assert.equal(h.cellState(0, 2), "flag");
 
   h.cell(1, 2).dispatch("pointerdown", {
-    button: 0, pointerType: "touch", pointerId: 2, clientX: 74, clientY: 44,
+    button: 0,
+    pointerType: "touch",
+    pointerId: 2,
+    clientX: 74,
+    clientY: 44,
   });
   h.cell(1, 2).dispatch("pointerup", { pointerId: 2 });
   assert.equal(h.cellState(1, 2), "wall");
@@ -519,7 +602,13 @@ test("the probability tooltip includes a connected nonadjacent clue and the stag
 test("full-component certainty is highlighted as safe instead of recommending riskier cells", () => {
   const h = setup({ rows: 6, cols: 9, realSolver: true });
   h.ctx.state.grid[0][0] = { state: "wall", num: 0 };
-  for (const [r, c, num] of [[0, 2, 2], [0, 3, 2], [1, 0, 2], [1, 1, 4], [1, 3, 3]]) {
+  for (const [r, c, num] of [
+    [0, 2, 2],
+    [0, 3, 2],
+    [1, 0, 2],
+    [1, 1, 4],
+    [1, 3, 3],
+  ]) {
     h.ctx.state.grid[r][c] = { state: "revealed", num };
   }
   h.renderCells();
@@ -531,7 +620,17 @@ test("full-component certainty is highlighted as safe instead of recommending ri
 
 test("an incomplete calculation shows an explanation without probability or certainty hints", () => {
   let now = 0;
-  const h = setup({ rows: 2, cols: 19, realSolver: true, clock: { now() { now += 26; return now; } } });
+  const h = setup({
+    rows: 2,
+    cols: 19,
+    realSolver: true,
+    clock: {
+      now() {
+        now += 26;
+        return now;
+      },
+    },
+  });
   h.ctx.state.grid[0][0] = { state: "wall", num: 0 };
   for (let c = 1; c < 19; c += 2) h.ctx.state.grid[0][c] = { state: "revealed", num: 2 };
   h.renderCells();
@@ -553,7 +652,9 @@ function toolSetup(options) {
 function focusControl(h, el, tagName, type) {
   el.tagName = tagName;
   if (type) el.type = type;
-  el.blur = () => { if (h.document.activeElement === el) h.document.activeElement = h.document.body; };
+  el.blur = () => {
+    if (h.document.activeElement === el) h.document.activeElement = h.document.body;
+  };
   h.document.activeElement = el;
 }
 
@@ -638,13 +739,22 @@ test("the S key selects the stairs tool in paint mode and painting is undoable",
 
 function pressOnCell(cell, values) {
   let prevented = false;
-  cell.dispatch("keydown", { ...values, preventDefault() { prevented = true; } });
+  cell.dispatch("keydown", {
+    ...values,
+    preventDefault() {
+      prevented = true;
+    },
+  });
   return prevented;
 }
 
 const browserCombos = [
-  { key: "f", ctrlKey: true }, { key: "0", ctrlKey: true }, { key: "s", ctrlKey: true },
-  { key: "1", ctrlKey: true }, { key: "f", metaKey: true }, { key: "w", altKey: true },
+  { key: "f", ctrlKey: true },
+  { key: "0", ctrlKey: true },
+  { key: "s", ctrlKey: true },
+  { key: "1", ctrlKey: true },
+  { key: "f", metaKey: true },
+  { key: "w", altKey: true },
 ];
 for (const mode of ["paint", "cycle"]) {
   test(`${mode} mode leaves Ctrl / Cmd / Alt key combos to the browser`, () => {
@@ -663,7 +773,10 @@ for (const mode of ["paint", "cycle"]) {
 test("arrow keys with Alt or Ctrl do not move the tool cursor", () => {
   const h = toolSetup();
   const before = h.ctx.state.toolCursorIndex;
-  for (const combo of [{ key: "ArrowLeft", altKey: true }, { key: "ArrowDown", ctrlKey: true }]) {
+  for (const combo of [
+    { key: "ArrowLeft", altKey: true },
+    { key: "ArrowDown", ctrlKey: true },
+  ]) {
     assert.equal(pressOnCell(h.document.body, combo), false, JSON.stringify(combo));
   }
   assert.equal(h.ctx.state.toolCursorIndex, before);
@@ -694,8 +807,10 @@ test("cell keys and tool shortcuts share one key table", () => {
   const T = setup().api.constants.Tool;
   const table = [
     ...Array.from({ length: 9 }, (_, n) => [String(n), T.num(n), { state: "revealed", num: n }]),
-    ["f", T.flag(), { state: "flag", num: 0 }], ["F", T.flag(), { state: "flag", num: 0 }],
-    ["w", T.wall(), { state: "wall", num: 0 }], ["?", T.wall(), { state: "wall", num: 0 }],
+    ["f", T.flag(), { state: "flag", num: 0 }],
+    ["F", T.flag(), { state: "flag", num: 0 }],
+    ["w", T.wall(), { state: "wall", num: 0 }],
+    ["?", T.wall(), { state: "wall", num: 0 }],
     ["s", T.stairs(), { state: "stairs", num: 0 }],
   ];
   for (const [key, tool, cellState] of table) {
@@ -803,13 +918,19 @@ test("cycle mode passes through stairs between 8 and wall in both directions", (
 });
 
 for (const [difficulty, rows, cols, coord] of [
-  ["beginner", 6, 9, "五-8"], ["intermediate", 9, 13, "八-12"], ["advanced", 12, 19, "十一-18"],
+  ["beginner", 6, 9, "五-8"],
+  ["intermediate", 9, 13, "八-12"],
+  ["advanced", 12, 19, "十一-18"],
 ]) {
   test(`${difficulty}: the stairs start point-symmetric to the start cell at ${coord}`, () => {
     const h = setup({ rows, cols });
     h.api.logic.initGrid(h.ctx);
     const stairs = [];
-    h.ctx.state.grid.forEach((row, r) => row.forEach((st, c) => { if (st.state === "stairs") stairs.push([r, c]); }));
+    h.ctx.state.grid.forEach((row, r) =>
+      row.forEach((st, c) => {
+        if (st.state === "stairs") stairs.push([r, c]);
+      }),
+    );
     assert.equal(stairs.length, 1);
     assert.equal(h.api.utils.cellCoord(stairs[0][0], stairs[0][1], rows), coord);
   });
@@ -818,7 +939,16 @@ for (const [difficulty, rows, cols, coord] of [
 test("the default stairs mark no neighbors as safe and can be moved by the user", () => {
   const h = initialBoard();
   assert.equal(h.ctx.state.grid[1][7].state, "stairs");
-  for (const [r, c] of [[0, 6], [0, 7], [0, 8], [1, 6], [1, 8], [2, 6], [2, 7], [2, 8]]) {
+  for (const [r, c] of [
+    [0, 6],
+    [0, 7],
+    [0, 8],
+    [1, 6],
+    [1, 8],
+    [2, 6],
+    [2, 7],
+    [2, 8],
+  ]) {
     assert.equal(h.ctx.state.lastSuggestSafes.has(`${r},${c}`), false, `(${r},${c})`);
     assert.equal(h.ctx.state.lastSuggestMines.has(`${r},${c}`), false, `(${r},${c})`);
   }
@@ -837,7 +967,10 @@ test("the default stairs mark no neighbors as safe and can be moved by the user"
 
 test("the stairs button sits to the left of the wall button", () => {
   const h = setup();
-  assert.deepEqual(Array.from(h.api.constants.TOOL_DEFS.slice(0, 3), (def) => def.id), ["stairs", "wall", "flag"]);
+  assert.deepEqual(
+    Array.from(h.api.constants.TOOL_DEFS.slice(0, 3), (def) => def.id),
+    ["stairs", "wall", "flag"],
+  );
 });
 
 test("the S key on a cell places nothing while the board already has stairs", () => {
@@ -941,7 +1074,11 @@ test("dragging the stairs tool places one stairs where the drag starts, then the
   h.pointer("pointermove", { r: 0, c: 3, pointerType: "mouse" });
   h.pointer("pointerup", { r: 0, c: 3, pointerType: "mouse" });
   const stairs = [];
-  h.ctx.state.grid.forEach((row, r) => row.forEach((st, c) => { if (st.state === "stairs") stairs.push(`${r},${c}`); }));
+  h.ctx.state.grid.forEach((row, r) =>
+    row.forEach((st, c) => {
+      if (st.state === "stairs") stairs.push(`${r},${c}`);
+    }),
+  );
   assert.deepEqual(stairs, ["0,1"]);
   assert.equal(h.ctx.state.grid[0][2].state, "wall");
   assert.equal(h.ctx.state.history.past.length, before + 1);
@@ -967,8 +1104,8 @@ test("jointly impossible clues are explained through the pair that rules itself 
   assert.equal(h.cell(1, 1).classList.contains("contradiction"), true);
   assert.equal(h.ctx.state.lastSuggestRecos.size, 0);
   assert.deepEqual(toastLines(h), [
-    "六-2 の「1」と 五-2 の「5」の周りで共通する壁 4 マスには、六-2 から見ると地雷は多くても 1 個、"
-    + "五-2 から見ると少なくとも 2 個必要で、両立しません。",
+    "六-2 の「1」と 五-2 の「5」の周りで共通する壁 4 マスには、六-2 から見ると地雷は多くても 1 個、" +
+      "五-2 から見ると少なくとも 2 個必要で、両立しません。",
   ]);
 
   h.cell(0, 0).dispatch("mouseover");
@@ -991,13 +1128,13 @@ test("fixing the typo clears the joint warning and solving resumes", () => {
   assert.ok(h.ctx.state.lastSuggestSafes.size > 0, "safe cells are deduced again");
 });
 
-
 function contradictionOn(edit) {
   const h = initialBoard();
   edit(h.ctx.state.grid);
   h.renderCells();
   h.api.logic.solveDeterministic(h.ctx);
-  const framed = h.ctx.els.boardEl.querySelectorAll(".cell.contradiction")
+  const framed = h.ctx.els.boardEl
+    .querySelectorAll(".cell.contradiction")
     .map((el) => h.api.utils.cellCoord(Number(el.dataset.r), Number(el.dataset.c), 6));
   const texts = h.ctx.els.toastEl.children.map((child) => child.textContent);
   return { h, lines: toastLines(h), framed, texts };
@@ -1012,16 +1149,26 @@ test("too many flags around a clue counts only the player's flags", () => {
   assert.deepEqual(lines, ["六-2 の「1」の周りに地雷が 2 個あり、多すぎます。"]);
   assert.deepEqual(framed, ["六-2"]);
   assert.equal(texts.includes("入力に矛盾があります"), true);
-  assert.equal(texts.some((t) => t && t.startsWith("赤枠の数字とその周りを確認してください。")), true);
+  assert.equal(
+    texts.some((t) => t && t.startsWith("赤枠の数字とその周りを確認してください。")),
+    true,
+  );
 });
 
 test("a number larger than its walls allow says how many walls there are", () => {
-  assert.deepEqual(contradictionOn((g) => { g[0][0] = { state: "revealed", num: 8 }; }).lines,
-    ["六-1 の「8」の周りには、地雷を置ける壁が 3 マスしかありません。"]);
-  assert.deepEqual(contradictionOn((g) => {
-    g[0][0] = { state: "revealed", num: 8 };
-    g[0][1] = { state: "flag", num: 0 };
-  }).lines, ["六-1 の「8」の周りには、地雷が 1 個と、地雷を置ける壁が 2 マスしかなく、合わせても 3 個にしかなりません。"]);
+  assert.deepEqual(
+    contradictionOn((g) => {
+      g[0][0] = { state: "revealed", num: 8 };
+    }).lines,
+    ["六-1 の「8」の周りには、地雷を置ける壁が 3 マスしかありません。"],
+  );
+  assert.deepEqual(
+    contradictionOn((g) => {
+      g[0][0] = { state: "revealed", num: 8 };
+      g[0][1] = { state: "flag", num: 0 };
+    }).lines,
+    ["六-1 の「8」の周りには、地雷が 1 個と、地雷を置ける壁が 2 マスしかなく、合わせても 3 個にしかなりません。"],
+  );
 });
 
 test("a contradiction reached by deduction names and frames the clue it came from", () => {
@@ -1050,14 +1197,21 @@ test("a deduced safe cell that leaves too few walls is explained the same way", 
 test("a contradiction that needs three clues lists every clue of the region", () => {
   const h = setup({ rows: 4, cols: 5, realSolver: true });
   const g = Array.from({ length: 4 }, () => Array.from({ length: 5 }, () => ({ state: "wall", num: 0 })));
-  for (const [r, c, num] of [[1, 1, 1], [1, 2, 3], [1, 4, 1], [2, 2, 3]]) g[r][c] = { state: "revealed", num };
+  for (const [r, c, num] of [
+    [1, 1, 1],
+    [1, 2, 3],
+    [1, 4, 1],
+    [2, 2, 3],
+  ])
+    g[r][c] = { state: "revealed", num };
   h.ctx.state.grid = g;
   h.renderCells();
   h.api.logic.solveDeterministic(h.ctx);
   assert.deepEqual(toastLines(h), [
     "三-2・三-3・三-5・二-3 の数字をすべて満たす地雷の置き方がありません。どれかの数字が間違っている可能性があります。",
   ]);
-  const framed = h.ctx.els.boardEl.querySelectorAll(".cell.contradiction")
+  const framed = h.ctx.els.boardEl
+    .querySelectorAll(".cell.contradiction")
     .map((el) => h.api.utils.cellCoord(Number(el.dataset.r), Number(el.dataset.c), 4));
   assert.deepEqual(framed, ["三-2", "三-3", "三-5", "二-3"]);
 });
@@ -1065,7 +1219,13 @@ test("a contradiction that needs three clues lists every clue of the region", ()
 test("a joint contradiction also lists the clue whose deduction it relies on", () => {
   const h = setup({ rows: 4, cols: 5, realSolver: true });
   const g = Array.from({ length: 4 }, () => Array.from({ length: 5 }, () => ({ state: "wall", num: 0 })));
-  for (const [r, c, num] of [[0, 4, 1], [1, 0, 0], [1, 3, 1], [3, 2, 3]]) g[r][c] = { state: "revealed", num };
+  for (const [r, c, num] of [
+    [0, 4, 1],
+    [1, 0, 0],
+    [1, 3, 1],
+    [3, 2, 3],
+  ])
+    g[r][c] = { state: "revealed", num };
   h.ctx.state.grid = g;
   h.renderCells();
   h.api.logic.solveDeterministic(h.ctx);
@@ -1073,7 +1233,8 @@ test("a joint contradiction also lists the clue whose deduction it relies on", (
   assert.deepEqual(toastLines(h), [
     "四-5・三-1・三-4・一-3 の数字をすべて満たす地雷の置き方がありません。どれかの数字が間違っている可能性があります。",
   ]);
-  const framed = h.ctx.els.boardEl.querySelectorAll(".cell.contradiction")
+  const framed = h.ctx.els.boardEl
+    .querySelectorAll(".cell.contradiction")
     .map((el) => h.api.utils.cellCoord(Number(el.dataset.r), Number(el.dataset.c), 4));
   assert.deepEqual(framed, ["四-5", "三-1", "三-4", "一-3"]);
 });
@@ -1087,12 +1248,24 @@ test("a deduced bomb count adds the bombs the player entered and never says 旗"
   assert.deepEqual(lines, [
     "六-1 の「3」から 六-2・五-2 が地雷確定になりますが、そうすると 六-3 の「1」の周りの地雷が、入力した地雷 1 個と合わせて 3 個になり、合いません。",
   ]);
-  assert.equal(lines.some((line) => line.includes("旗")), false);
+  assert.equal(
+    lines.some((line) => line.includes("旗")),
+    false,
+  );
 });
 
 function wheel(el, values) {
   let prevented = false;
-  el.dispatch("wheel", { deltaX: 0, deltaY: 0, deltaMode: 0, timeStamp: 0, ...values, preventDefault() { prevented = true; } });
+  el.dispatch("wheel", {
+    deltaX: 0,
+    deltaY: 0,
+    deltaMode: 0,
+    timeStamp: 0,
+    ...values,
+    preventDefault() {
+      prevented = true;
+    },
+  });
   return prevented;
 }
 
@@ -1170,17 +1343,29 @@ function arrowWalk(cols, start, keys, { stairs = false } = {}) {
 
 test("arrow keys follow a 5-column tool grid with three rows", () => {
   const T = setup().api.constants.Tool;
-  assert.deepEqual(arrowWalk(5, T.num(3), ["ArrowUp", "ArrowDown", "ArrowDown", "ArrowDown"]),
-    ["wall", "n3", "n8", "wall"]);
+  assert.deepEqual(arrowWalk(5, T.num(3), ["ArrowUp", "ArrowDown", "ArrowDown", "ArrowDown"]), [
+    "wall",
+    "n3",
+    "n8",
+    "wall",
+  ]);
   assert.deepEqual(arrowWalk(5, T.num(8), ["ArrowRight", "ArrowRight", "ArrowLeft"]), ["n7", "n8", "n7"]);
-  assert.deepEqual(arrowWalk(5, T.num(6), ["ArrowDown", "ArrowUp"]), ["n8", "n3"], "a short last row clamps the column");
+  assert.deepEqual(
+    arrowWalk(5, T.num(6), ["ArrowDown", "ArrowUp"]),
+    ["n8", "n3"],
+    "a short last row clamps the column",
+  );
 });
 
 test("arrow keys follow 4- and 3-column tool grids", () => {
   const T = setup().api.constants.Tool;
   assert.deepEqual(arrowWalk(4, T.num(0), ["ArrowDown", "ArrowDown", "ArrowDown"]), ["n4", "n8", "n0"]);
-  assert.deepEqual(arrowWalk(3, T.wall(), ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown"]),
-    ["n1", "n4", "n7", "wall"]);
+  assert.deepEqual(arrowWalk(3, T.wall(), ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown"]), [
+    "n1",
+    "n4",
+    "n7",
+    "wall",
+  ]);
   assert.deepEqual(arrowWalk(3, T.num(2), ["ArrowRight", "ArrowLeft", "ArrowLeft"]), ["n0", "n2", "n1"]);
 });
 
