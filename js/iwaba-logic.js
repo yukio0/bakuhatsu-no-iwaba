@@ -660,7 +660,28 @@
     return anyChange;
   }
 
-  function refineByProbability(ctx, forcedMines, forcedSafes) {
+  function involvedClues(ctx, clueKeys, knownMines, knownSafes, reasons, deduced) {
+    const { cellKey } = ctx.utils;
+    const out = new Set(clueKeys);
+    const queue = [...clueKeys];
+    while (queue.length > 0) {
+      const [r, c] = queue.pop().split(",").map(Number);
+      for (const [rr, cc] of neighbors(ctx, r, c)) {
+        const key = cellKey(rr, cc);
+        if (!knownMines.has(key) && !knownSafes.has(key)) continue;
+        const src = reasons?.get(key);
+        const sources = src ? [cellKey(src[0], src[1])] : deduced?.get(key) || [];
+        for (const s of sources) {
+          if (out.has(s)) continue;
+          out.add(s);
+          queue.push(s);
+        }
+      }
+    }
+    return [...out];
+  }
+
+  function refineByProbability(ctx, forcedMines, forcedSafes, reasons = null, deduced = null) {
     const startBudget = performance.now();
     let anyChange = false;
     const contradictions = [];
@@ -683,7 +704,7 @@
       if (res?.kind === "contradiction") {
         if (!seenContradictions.has(res)) {
           seenContradictions.add(res);
-          contradictions.push(res.clues);
+          contradictions.push(involvedClues(ctx, res.clues, knownMines, knownSafes, reasons, deduced));
         }
         continue;
       }
@@ -691,9 +712,11 @@
 
       if (res.mine === 0) {
         forcedSafes.add(key);
+        deduced?.set(key, res.clues);
         anyChange = true;
       } else if (res.mine === res.total) {
         forcedMines.add(key);
+        deduced?.set(key, res.clues);
         anyChange = true;
       }
     }
@@ -712,6 +735,7 @@
     const forcedMines = new Set();
     const forcedSafes = new Set();
     const reasons = new Map();
+    const deduced = new Map();
 
     let outerChanged = true;
     while (outerChanged) {
@@ -725,7 +749,7 @@
       }
       if (propagated) outerChanged = true;
 
-      const refined = refineByProbability(ctx, forcedMines, forcedSafes);
+      const refined = refineByProbability(ctx, forcedMines, forcedSafes, reasons, deduced);
       if (refined.contradictions.length > 0) {
         ctx.state.hasContradictionNow = renderContradictionsUI(
           ctx, forcedMines, forcedSafes, { reasons, jointGroups: refined.contradictions }

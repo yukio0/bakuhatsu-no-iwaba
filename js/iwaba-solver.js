@@ -272,11 +272,12 @@
     }
 
     if (total === 0) return contradiction();
+    const clues = [...seenClues];
     for (let v = 0; v < nVars; v++) {
       const { r, c } = vars[v];
       const nv = oldToNew[v];
       const mine = mineCounts[nv];
-      cached.set(cellKey(r, c), { kind: "exact", p: mineWeights[nv] / totalWeight, total, mine, vars: nVars, cons: mCons });
+      cached.set(cellKey(r, c), { kind: "exact", p: mineWeights[nv] / totalWeight, total, mine, vars: nVars, cons: mCons, clues });
     }
     return cached.get(targetKey);
   }
