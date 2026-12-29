@@ -479,6 +479,10 @@ for (const via of ["keyboard", "button"]) {
   });
 }
 
+function highlightedSafes(h) {
+  return h.ctx.els.boardEl.querySelectorAll(".cell.suggest-safe").map(({ dataset }) => `${dataset.r},${dataset.c}`);
+}
+
 function initialBoard() {
   const h = setup({ rows: 6, cols: 9, realSolver: true });
   h.api.logic.initGrid(h.ctx);
@@ -486,7 +490,7 @@ function initialBoard() {
   h.api.logic.solveDeterministic(h.ctx);
   h.ctx.els.autoSolveEl.checked = false;
   assert.equal(h.ctx.state.lastSuggestSafes.size, 8);
-  assert.equal(h.ctx.els.boardEl.querySelectorAll(".cell.suggest-safe").length, 8);
+  assert.deepEqual(highlightedSafes(h), ["3,1", "4,0", "4,2", "5,1"]);
   return h;
 }
 
@@ -586,7 +590,7 @@ test("painting the same value keeps still-valid hints and creates no undo step",
   h.pointer("pointerdown", { r: 3, c: 1, pointerType: "mouse" });
   h.pointer("pointerup", { r: 3, c: 1, pointerType: "mouse" });
   assert.equal(h.ctx.state.lastSuggestSafes.size, 8);
-  assert.equal(h.ctx.els.boardEl.querySelectorAll(".cell.suggest-safe").length, 8);
+  assert.equal(highlightedSafes(h).length, 4);
   assert.equal(h.ctx.state.history.past.length, 0);
 });
 
@@ -599,23 +603,81 @@ test("the probability tooltip includes a connected nonadjacent clue and the stag
   assert.equal(h.ctx.els.probTipEl.firstChild.textContent, "地雷確率：20%");
 });
 
-test("full-component certainty is highlighted as safe instead of recommending riskier cells", () => {
-  const h = setup({ rows: 6, cols: 9, realSolver: true });
-  h.ctx.state.grid[0][0] = { state: "wall", num: 0 };
-  for (const [r, c, num] of [
-    [0, 2, 2],
-    [0, 3, 2],
-    [1, 0, 2],
-    [1, 1, 4],
-    [1, 3, 3],
-  ]) {
-    h.ctx.state.grid[r][c] = { state: "revealed", num };
-  }
+function openStartArea(clues, flags = []) {
+  const h = initialBoard();
+  const { grid } = h.ctx.state;
+  for (let r = 3; r < 6; r++) for (let c = 0; c < 3; c++) grid[r][c] = { state: "revealed", num: 0 };
+  for (const [r, c, num] of clues) grid[r][c] = { state: "revealed", num };
+  for (const [r, c] of flags) grid[r][c] = { state: "flag", num: 0 };
   h.renderCells();
   h.api.logic.solveDeterministic(h.ctx);
-  assert.equal(h.ctx.state.lastSuggestSafes.has("2,3"), true);
-  assert.equal(h.cell(2, 3).classList.contains("suggest-safe"), true);
+  return h;
+}
+
+test("full-component certainty is highlighted as safe instead of recommending riskier cells", () => {
+  const h = openStartArea([
+    [3, 0, 1],
+    [3, 1, 1],
+    [3, 2, 2],
+    [4, 2, 2],
+    [5, 2, 1],
+  ]);
+  assert.equal(h.ctx.state.lastSuggestSafes.has("2,2"), true);
+  assert.equal(h.cell(2, 2).classList.contains("suggest-safe"), true);
   assert.equal(h.ctx.state.lastSuggestRecos.size, 0);
+});
+
+test("a safe cell behind a wall corner is explained on hover and highlighted once the way is open", () => {
+  const h = openStartArea(
+    [
+      [3, 1, 1],
+      [3, 2, 2],
+      [4, 2, 1],
+    ],
+    [
+      [2, 2],
+      [3, 3],
+    ],
+  );
+  assert.equal(h.ctx.state.hasContradictionNow, false);
+  assert.equal(h.ctx.state.lastSuggestSafes.has("2,3"), true, "still known to the solver");
+  assert.deepEqual(highlightedSafes(h), ["2,0", "2,1", "4,3", "5,3"]);
+
+  h.cell(2, 3).dispatch("mouseover");
+  assert.equal(h.ctx.els.probTipEl.firstChild.textContent, "地雷確率：0%");
+  assert.match(h.ctx.els.probTipEl.children[1].textContent, /道がつながっていない/);
+
+  h.ctx.els.autoSolveEl.checked = true;
+  for (const [r, c] of [
+    [4, 3],
+    [4, 4],
+    [3, 4],
+    [2, 4],
+  ]) {
+    assert.equal(highlightedSafes(h).includes("2,3"), false);
+    h.cell(r, c).dispatch("keydown", { key: "1" });
+  }
+  assert.equal(h.ctx.state.hasContradictionNow, false);
+  assert.equal(highlightedSafes(h).includes("2,3"), true, "reached the long way round");
+});
+
+test("a start cell mistakenly painted as a wall is still highlighted as safe", () => {
+  const h = openStartArea([]);
+  h.ctx.els.autoSolveEl.checked = true;
+  h.cell(4, 1).dispatch("keydown", { key: "w" });
+  assert.equal(h.ctx.state.grid[4][1].state, "wall");
+  assert.equal(highlightedSafes(h).includes("4,1"), true);
+  h.cell(4, 1).dispatch("mouseover");
+  assert.equal(h.ctx.els.probTipEl.children.length, 0, "no claim that the way is not open");
+});
+
+test("safe cells around an opened area cut off from the start are not highlighted", () => {
+  const h = initialBoard();
+  h.ctx.state.grid[2][5] = { state: "revealed", num: 0 };
+  h.renderCells();
+  h.api.logic.solveDeterministic(h.ctx);
+  assert.equal(h.ctx.state.lastSuggestSafes.has("2,4"), true);
+  assert.deepEqual(highlightedSafes(h), ["3,1", "4,0", "4,2", "5,1"]);
 });
 
 test("an incomplete calculation shows an explanation without probability or certainty hints", () => {

@@ -5,7 +5,7 @@
   window.IWABA = window.IWABA || {};
 
   const { CellState } = IWABA.constants;
-  const { neighbors, orthoNeighbors, cellKey } = IWABA.utils;
+  const { neighbors, orthoNeighbors, cellKey, startCell } = IWABA.utils;
 
   function classifyNeighbors(grid, r, c, rows, cols, knownMines = null, knownSafes = null) {
     let flagged = 0;
@@ -302,17 +302,32 @@
     return cached.get(targetKey);
   }
 
-  function hasSafeWallOrthAdjacentToAnyRevealed(grid, rows, cols, safesSet) {
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        if (grid[r][c].state !== CellState.REVEALED) continue;
-        for (const [wr, wc] of orthoNeighbors(r, c, rows, cols)) {
-          const key = cellKey(wr, wc);
-          if (safesSet.has(key) && grid[wr][wc].state === CellState.WALL) return true;
-        }
+  // Walls Shiren can break right now. He cannot break walls diagonally or cut wall corners,
+  // so the way from the start cell only follows orthogonal steps over opened cells.
+  function collectDiggableWalls(grid, rows, cols) {
+    const start = startCell(rows);
+    const seen = new Set([cellKey(...start)]);
+    const queue = [start];
+    // Shiren always stands on the start cell, so it stays in reach even while it is entered as a wall.
+    const walls = grid[start[0]][start[1]].state === CellState.WALL ? [start] : [];
+    while (queue.length > 0) {
+      const [r, c] = queue.pop();
+      for (const [rr, cc] of orthoNeighbors(r, c, rows, cols)) {
+        const key = cellKey(rr, cc);
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        const { state } = grid[rr][cc];
+        if (state === CellState.WALL) walls.push([rr, cc]);
+        else if (state !== CellState.FLAG) queue.push([rr, cc]);
       }
     }
-    return false;
+    return walls;
+  }
+
+  function collectDiggableSafes(grid, rows, cols, knownSafes) {
+    const keys = collectDiggableWalls(grid, rows, cols).map(([r, c]) => cellKey(r, c));
+    return new Set(keys.filter((key) => knownSafes.has(key)));
   }
 
   function collectCandidateWalls(grid, rows, cols, neighborFn, knownMines, knownSafes) {
@@ -335,9 +350,9 @@
   }
 
   function computeRecommendations(grid, rows, cols, knownMines, knownSafes, options = {}) {
-    if (hasSafeWallOrthAdjacentToAnyRevealed(grid, rows, cols, knownSafes)) return new Set();
+    if (collectDiggableSafes(grid, rows, cols, knownSafes).size > 0) return new Set();
 
-    const cand = collectCandidateWalls(grid, rows, cols, orthoNeighbors, knownMines, knownSafes);
+    const cand = collectDiggableWalls(grid, rows, cols).filter(([r, c]) => !knownMines.has(cellKey(r, c)));
     if (cand.length === 0) return new Set();
 
     let bestP = Infinity;
@@ -348,7 +363,8 @@
       if (performance.now() - start > 80) return new Set();
       const key = cellKey(wr, wc);
       const res = computeMineProbabilityForWall(grid, rows, cols, wr, wc, knownMines, knownSafes, options);
-      if (!res || res.kind !== "exact") return new Set();
+      if (!res) continue; // touches no number, e.g. a wall next to the stairs
+      if (res.kind !== "exact") return new Set();
 
       const p = res.p;
       scored.push({ key, p });
@@ -368,6 +384,7 @@
   window.IWABA.solver = {
     classifyNeighbors,
     collectCandidateWalls,
+    collectDiggableSafes,
     validateContradictions,
     explainJointContradiction,
     computeMineProbabilityForWall,

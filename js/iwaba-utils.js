@@ -24,6 +24,10 @@
     return `${r},${c}`;
   }
 
+  function startCell(rows) {
+    return [rows - 2, 1];
+  }
+
   function neighbors(r, c, rows, cols) {
     const out = [];
     for (let dr = -1; dr <= 1; dr++) {
@@ -50,5 +54,5 @@
     return Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
   }
 
-  window.IWABA.utils = { toKanji, cellCoord, cellKey, neighbors, orthoNeighbors, wheelPrimaryDelta };
+  window.IWABA.utils = { toKanji, cellCoord, cellKey, startCell, neighbors, orthoNeighbors, wheelPrimaryDelta };
 })();

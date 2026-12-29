@@ -21,6 +21,11 @@ function board(rows, cols, clues = [], flags = []) {
   return grid;
 }
 
+function startArea(clues = [], flags = []) {
+  const opened = [3, 4, 5].flatMap((r) => [0, 1, 2].map((c) => [r, c, 0]));
+  return board(6, 9, [...opened, ...clues], flags);
+}
+
 function probability(solver, grid, r, c, mines = new Set(), safes = new Set(), options = {}) {
   return solver.computeMineProbabilityForWall(grid, grid.length, grid[0].length, r, c, mines, safes, options);
 }
@@ -197,33 +202,33 @@ test("jointly impossible clues are detected even when each clue is locally possi
     6,
     9,
     [
-      [0, 1, 1],
-      [1, 1, 5],
+      [5, 1, 1],
+      [4, 1, 5],
     ],
     [
-      [2, 0],
-      [2, 1],
-      [2, 2],
+      [3, 0],
+      [3, 1],
+      [3, 2],
     ],
   );
   assert.equal(solver.validateContradictions(grid, 6, 9).length, 0);
-  assert.equal(probability(solver, grid, 0, 0).kind, "contradiction");
-  assert.equal(probability(solver, grid, 1, 2).kind, "contradiction");
-  assert.deepEqual(Array.from(probability(solver, grid, 0, 0).clues).sort(), ["0,1", "1,1"]);
+  assert.equal(probability(solver, grid, 5, 0).kind, "contradiction");
+  assert.equal(probability(solver, grid, 4, 2).kind, "contradiction");
+  assert.deepEqual(Array.from(probability(solver, grid, 5, 0).clues).sort(), ["4,1", "5,1"]);
   assert.equal(solver.computeRecommendations(grid, 6, 9, new Set(), new Set()).size, 0);
 });
 
 test("recommendations prefer a globally certain safe cell over a locally low probability", () => {
   const solver = loadSolver();
-  const grid = board(6, 9, [
-    [0, 2, 2],
-    [0, 3, 2],
-    [1, 0, 2],
-    [1, 1, 4],
-    [1, 3, 3],
+  const grid = startArea([
+    [3, 0, 1],
+    [3, 1, 1],
+    [3, 2, 2],
+    [4, 2, 2],
+    [5, 2, 1],
   ]);
-  assert.equal(probability(solver, grid, 2, 3).p, 0);
-  assert.deepEqual([...solver.computeRecommendations(grid, 6, 9, new Set(), new Set())], ["2,3"]);
+  assert.equal(probability(solver, grid, 2, 2).p, 0);
+  assert.deepEqual([...solver.computeRecommendations(grid, 6, 9, new Set(), new Set())], ["2,2"]);
 });
 
 function largeComponent() {
@@ -305,13 +310,81 @@ test("stage density weighting lowers cells that need extra bombs and raises shar
 
 test("recommendations skip a shared cell that equal weighting would call safest", () => {
   const solver = loadSolver();
-  const grid = board(6, 9, [
-    [0, 0, 1],
-    [0, 2, 1],
+  const grid = startArea([
+    [3, 0, 1],
+    [3, 1, 2],
+    [3, 2, 4],
+    [4, 2, 3],
+    [5, 2, 2],
   ]);
   const recos = (options) => [...solver.computeRecommendations(grid, 6, 9, new Set(), new Set(), options)].sort();
-  assert.deepEqual(recos(), ["0,1", "0,3", "1,2"]);
-  assert.deepEqual(recos({ mineOdds: beginnerOdds() }), ["0,3", "1,2"]);
+  assert.deepEqual(recos(), ["2,0", "2,1"]);
+  assert.deepEqual(recos({ mineOdds: beginnerOdds() }), ["2,0"]);
+});
+
+function diggableSafes(solver, grid, keys) {
+  return [...solver.collectDiggableSafes(grid, 6, 9, new Set(keys))].sort();
+}
+
+test("a safe wall behind a wall corner is not diggable until an orthogonal neighbor is opened", () => {
+  const solver = loadSolver();
+  const opened = (r, c) => {
+    const grid = startArea();
+    if (r !== undefined) grid[r][c] = { state: "revealed", num: 0 };
+    return diggableSafes(solver, grid, ["2,3"]);
+  };
+  assert.deepEqual(opened(), [], "4-四 only touches the opened 3-三 diagonally");
+  assert.deepEqual(opened(2, 2), ["2,3"], "through 3-四");
+  assert.deepEqual(opened(3, 3), ["2,3"], "through 4-三");
+  assert.deepEqual(opened(1, 3), [], "4-五 is open but cut off from the start");
+  assert.deepEqual(opened(2, 4), [], "5-四 is open but cut off from the start");
+});
+
+test("the start cell stays in reach while it is entered as a wall", () => {
+  const solver = loadSolver();
+  const grid = startArea();
+  grid[4][1] = { state: "wall", num: 0 };
+  assert.deepEqual(diggableSafes(solver, grid, ["4,1", "2,1", "2,3"]), ["2,1", "4,1"]);
+});
+
+test("flags block the way, and stairs can be walked over once they are reached", () => {
+  const solver = loadSolver();
+  const grid = startArea();
+  grid[4][4] = { state: "revealed", num: 0 };
+  for (const [state, expected] of [
+    ["wall", []],
+    ["flag", []],
+    ["stairs", ["4,5"]],
+    ["revealed", ["4,5"]],
+  ]) {
+    grid[4][3] = { state, num: 0 };
+    assert.deepEqual(diggableSafes(solver, grid, ["4,5"]), expected, state);
+  }
+});
+
+test("an opened area cut off from the start neither hides nor supplies recommendations", () => {
+  const solver = loadSolver();
+  const grid = board(6, 9, [
+    [4, 1, 1],
+    [1, 5, 1],
+  ]);
+  const recos = (safes) => [...solver.computeRecommendations(grid, 6, 9, new Set(), new Set(safes))].sort();
+  const aroundStart = ["3,1", "4,0", "4,2", "5,1"];
+  assert.deepEqual(recos([]), aroundStart);
+  assert.deepEqual(recos(["0,5"]), aroundStart, "a safe wall out of reach does not replace them");
+  assert.deepEqual(recos(["4,2"]), [], "a safe wall within reach does");
+});
+
+test("walls beside reached stairs that touch no number do not cancel recommendations", () => {
+  const solver = loadSolver();
+  const grid = board(6, 9, [[4, 1, 1]]);
+  grid[4][2] = { state: "stairs", num: 0 };
+  assert.equal(probability(solver, grid, 4, 3), null);
+  assert.deepEqual(
+    [...solver.computeRecommendations(grid, 6, 9, new Set(), new Set())].sort(),
+    ["3,1", "3,2", "4,0", "5,1", "5,2"],
+    "3-三 and 3-一 can be broken from the stairs",
+  );
 });
 
 test("certainty stays exact under weighting", () => {

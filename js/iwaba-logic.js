@@ -223,9 +223,7 @@
     const { CellState } = ctx.consts;
     const { rows, cols, grid } = ctx.state;
     if (rows < 2 || cols < 2) return;
-    const r = rows - 2;
-    const c = 1;
-    if (r < 0 || r >= rows || c < 0 || c >= cols) return;
+    const [r, c] = ctx.utils.startCell(rows);
     grid[r][c].state = CellState.REVEALED;
     grid[r][c].num = 0;
   }
@@ -608,6 +606,11 @@
     const r = Number(cellEl.dataset.r);
     const c = Number(cellEl.dataset.c);
 
+    if (ctx.state.lastSuggestSafes.has(ctx.utils.cellKey(r, c))) {
+      IWABA.view.showProbTipForCell(ctx, cellEl, "地雷確率：0%", "まだ道がつながっていないため、壊しに行けません。");
+      return;
+    }
+
     const result = computeMineProbabilityForWall(ctx, r, c, ctx.state.lastSuggestMines, ctx.state.lastSuggestSafes);
     if (!result || result.kind === "contradiction") return IWABA.view.hideProbTip(ctx);
 
@@ -637,7 +640,10 @@
     ctx.state.lastSuggestMines = new Set(mines);
     ctx.state.lastSuggestSafes = new Set(safes);
     ctx.state.lastSuggestRecos = new Set(recos);
-    IWABA.view.applySuggestUI(ctx, ctx.state.lastSuggestMines, ctx.state.lastSuggestSafes, ctx.state.lastSuggestRecos);
+
+    const { grid, rows, cols } = ctx.state;
+    const diggableSafes = ctx.solver.collectDiggableSafes(grid, rows, cols, ctx.state.lastSuggestSafes);
+    IWABA.view.applySuggestUI(ctx, ctx.state.lastSuggestMines, diggableSafes, ctx.state.lastSuggestRecos);
   }
 
   function propagateForcedCells(ctx, forcedMines, forcedSafes, reasons = null) {
