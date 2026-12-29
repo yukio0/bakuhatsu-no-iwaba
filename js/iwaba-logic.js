@@ -600,6 +600,13 @@
     return true;
   }
 
+  // 0% and 100% are reserved for certain cells, so near-certain ones must not be rounded to them.
+  function formatProbability(p) {
+    if (p > 0 && p < 0.01) return "1%未満";
+    if (p > 0.99 && p < 1) return "99%超";
+    return `${Math.round(p * 100)}%`;
+  }
+
   function maybeShowProbTip(ctx, cellEl) {
     if (!isProbTipEligibleForCell(ctx, cellEl)) return IWABA.view.hideProbTip(ctx);
 
@@ -614,10 +621,8 @@
     const result = computeMineProbabilityForWall(ctx, r, c, ctx.state.lastSuggestMines, ctx.state.lastSuggestSafes);
     if (!result || result.kind === "contradiction") return IWABA.view.hideProbTip(ctx);
 
-    const pct = (x) => `${Math.round(x * 100)}%`;
-
     if (result.kind === "exact") {
-      IWABA.view.showProbTipForCell(ctx, cellEl, `地雷確率：${pct(result.p)}`, ``);
+      IWABA.view.showProbTipForCell(ctx, cellEl, `地雷確率：${formatProbability(result.p)}`, "");
     } else if (result.kind === "unavailable") {
       IWABA.view.showProbTipForCell(
         ctx,

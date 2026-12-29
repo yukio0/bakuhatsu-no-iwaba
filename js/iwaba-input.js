@@ -139,6 +139,9 @@
   }
 
   function startCellProbLongPress(ctx, cell, e) {
+    // A long press that slid off the cell gets no click to consume its mark, so a new press drops it.
+    delete cell.dataset.longPressProb;
+
     if (!isCycleMode(ctx)) return;
     if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
     if (!IWABA.logic.isProbTipEligibleForCell(ctx, cell)) return;
@@ -509,6 +512,7 @@
       IWABA.view.updateModeUI(ctx);
       hideProbTip(ctx);
       maybeAutoSolve(ctx, { requireChange: true, changed });
+      inputModeEl.blur();
     });
 
     btnSolve.addEventListener("click", () => {

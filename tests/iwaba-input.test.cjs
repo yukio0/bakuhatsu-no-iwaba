@@ -614,6 +614,23 @@ function openStartArea(clues, flags = []) {
   return h;
 }
 
+test("only certain cells are shown as 0% or 100%", () => {
+  const h = setup();
+  for (const [p, text] of [
+    [0, "0%"],
+    [0.0042, "1%未満"],
+    [0.01, "1%"],
+    [0.2, "20%"],
+    [0.99, "99%"],
+    [0.9958, "99%超"],
+    [1, "100%"],
+  ]) {
+    h.ctx.solver.computeMineProbabilityForWall = () => ({ kind: "exact", p });
+    h.cell().dispatch("mouseover");
+    assert.equal(h.ctx.els.probTipEl.firstChild.textContent, `地雷確率：${text}`);
+  }
+});
+
 test("full-component certainty is highlighted as safe instead of recommending riskier cells", () => {
   const h = openStartArea([
     [3, 0, 1],
@@ -741,6 +758,18 @@ test("painting releases focus left on another cell so number keys switch tools",
   h.document.dispatch("keydown", { key: "2" });
   assert.deepEqual({ ...h.ctx.state.currentTool }, { kind: "num", num: 2 });
   assert.equal(h.cellState(1, 2), "wall");
+});
+
+test("changing the input mode releases focus so number keys switch tools", () => {
+  const h = toolSetup();
+  const select = h.ctx.els.inputModeEl;
+  for (const name of ["updateHistoryButtonLabels", "renderOpsInfo"]) h.api.view[name] = () => {};
+  focusControl(h, select, "SELECT");
+  select.value = "paint";
+  select.dispatch("change");
+  assert.equal(h.document.activeElement, h.document.body, "the select should not keep focus");
+  h.document.dispatch("keydown", { key: "2" });
+  assert.deepEqual({ ...h.ctx.state.currentTool }, { kind: "num", num: 2 });
 });
 
 test("a difficulty change can be undone and redone with the board intact", () => {
@@ -943,6 +972,22 @@ test("cycle mode: a long press shows the probability, and the tap that ends it e
   h.cell().dispatch("click");
   assert.equal(h.cellState(), "flag", "so the tap cycles the cell");
   assert.equal(h.timers.size, 0);
+});
+
+test("cycle mode: a tap still edits the cell after a long press that slid off it", () => {
+  const h = setup();
+  h.ctx.els.inputModeEl.value = "cycle";
+  h.pointer("pointerdown");
+  h.advance(450);
+  assert.equal(h.calls.tips, 1);
+  h.pointer("pointerup", { c: 2, clientX: 74 });
+  assert.equal(h.cellState(), "wall");
+
+  h.pointer("pointerdown");
+  h.advance(80);
+  h.pointer("pointerup");
+  h.cell().dispatch("click");
+  assert.equal(h.cellState(), "flag");
 });
 
 test("the solve button is disabled while auto solve is on", () => {
