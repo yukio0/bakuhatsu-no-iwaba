@@ -627,7 +627,7 @@ test("full-component certainty is highlighted as safe instead of recommending ri
   assert.equal(h.ctx.state.lastSuggestRecos.size, 0);
 });
 
-test("a safe cell behind a wall corner is explained on hover and highlighted once the way is open", () => {
+test("a safe cell behind a wall corner shows 0% on hover and is highlighted once the way is open", () => {
   const h = openStartArea(
     [
       [3, 1, 1],
@@ -645,7 +645,7 @@ test("a safe cell behind a wall corner is explained on hover and highlighted onc
 
   h.cell(2, 3).dispatch("mouseover");
   assert.equal(h.ctx.els.probTipEl.firstChild.textContent, "地雷確率：0%");
-  assert.match(h.ctx.els.probTipEl.children[1].textContent, /道がつながっていない/);
+  assert.equal(h.ctx.els.probTipEl.children[1].textContent, "");
 
   h.ctx.els.autoSolveEl.checked = true;
   for (const [r, c] of [
@@ -668,7 +668,7 @@ test("a start cell mistakenly painted as a wall is still highlighted as safe", (
   assert.equal(h.ctx.state.grid[4][1].state, "wall");
   assert.equal(highlightedSafes(h).includes("4,1"), true);
   h.cell(4, 1).dispatch("mouseover");
-  assert.equal(h.ctx.els.probTipEl.children.length, 0, "no claim that the way is not open");
+  assert.equal(h.ctx.els.probTipEl.children.length, 0, "a highlighted cell needs no tooltip");
 });
 
 test("safe cells around an opened area cut off from the start are not highlighted", () => {

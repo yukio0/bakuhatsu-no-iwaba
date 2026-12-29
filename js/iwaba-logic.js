@@ -607,7 +607,7 @@
     const c = Number(cellEl.dataset.c);
 
     if (ctx.state.lastSuggestSafes.has(ctx.utils.cellKey(r, c))) {
-      IWABA.view.showProbTipForCell(ctx, cellEl, "地雷確率：0%", "まだ道がつながっていないため、壊しに行けません。");
+      IWABA.view.showProbTipForCell(ctx, cellEl, "地雷確率：0%", "");
       return;
     }
 
